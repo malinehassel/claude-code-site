@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Code – din AI-kollega i terminalen</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f11;
+      --surface: #1a1a1f;
+      --border: #2a2a32;
+      --accent: #cc785c;
+      --accent2: #7c6af7;
+      --text: #e8e6e3;
+      --muted: #888;
+      --code-bg: #111116;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    header {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 80px 24px 60px;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1.15;
+      margin-bottom: 20px;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .lead {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 auto 40px;
+    }
+
+    .cta {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: .95rem;
+      transition: opacity .15s;
+    }
+    .cta:hover { opacity: .85; }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 24px 100px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 32px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .card-icon {
+      font-size: 1.6rem;
+      margin-bottom: 12px;
+    }
+
+    .card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      font-size: .9rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .terminal {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 64px;
+    }
+
+    .terminal-bar {
+      background: var(--surface);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+    }
+    .dot.red   { background: #ff5f57; }
+    .dot.yellow{ background: #febc2e; }
+    .dot.green { background: #28c840; }
+
+    .terminal-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 8px;
+    }
+
+    .terminal-body {
+      padding: 24px;
+      font-family: "SF Mono", "Fira Code", monospace;
+      font-size: .85rem;
+      line-height: 2;
+    }
+
+    .prompt { color: var(--accent); }
+    .cmd    { color: #e8e6e3; }
+    .output { color: var(--muted); }
+    .highlight { color: #7dd3a8; }
+
+    .steps {
+      counter-reset: step;
+      list-style: none;
+      margin-bottom: 64px;
+    }
+
+    .steps li {
+      counter-increment: step;
+      display: flex;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      flex-shrink: 0;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent2);
+      font-weight: 700;
+      font-size: .85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .steps li div h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .steps li div p {
+      font-size: .9rem;
+      color: var(--muted);
+    }
+
+    code {
+      font-family: "SF Mono", "Fira Code", monospace;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: .85em;
+      color: var(--accent);
+    }
+
+    .quote-block {
+      border-left: 3px solid var(--accent2);
+      padding: 16px 24px;
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 64px;
+      font-style: italic;
+      color: var(--muted);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 32px 24px;
+      font-size: .85rem;
+      color: var(--muted);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">Anthropic · 2024</div>
+  <h1>Möt <span>Claude Code</span> —<br>AI direkt i din terminal</h1>
+  <p class="lead">
+    Claude Code är ett kommandoradsverktyg som låter dig chatta med Claude om din kod,
+    fixa buggar, skriva tester och bygga hela funktioner — utan att lämna terminalen.
+  </p>
+  <a class="cta" href="https://claude.ai/code" target="_blank" rel="noopener">
+    Kom igång gratis →
+  </a>
+</header>
+
+<main>
+
+  <!-- VAD ÄR DET? -->
+  <div class="section-label">Vad är Claude Code?</div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">💬</div>
+      <h3>Chatta med din kodbas</h3>
+      <p>Ställ frågor om koden direkt i terminalen. Claude läser filer, förstår strukturen och svarar med kontext.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">✏️</div>
+      <h3>Skriv och redigera kod</h3>
+      <p>Be Claude lägga till en funktion, refaktorera en klass eller fixa ett specifikt fel — och se ändringarna direkt.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔍</div>
+      <h3>Förstå okänd kod</h3>
+      <p>Ny i ett projekt? Fråga "vad gör den här filen?" eller "hur funkar autentiseringen?" och få klara svar.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🧪</div>
+      <h3>Tester & dokumentation</h3>
+      <p>Generera enhetstester, skriv docstrings eller skapa en README — allt utan att byta fönster.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔧</div>
+      <h3>Kör kommandon åt dig</h3>
+      <p>Claude kan köra git, npm, pytest och andra verktyg direkt — och tolka resultatet för att lösa nästa problem.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔌</div>
+      <h3>Fungerar i din editor</h3>
+      <p>Integreras med VS Code och JetBrains. Använd Claude Code inifrån din vanliga miljö.</p>
+    </div>
+  </div>
+
+  <!-- DEMO -->
+  <div class="section-label">Så här ser det ut</div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="dot red"></div>
+      <div class="dot yellow"></div>
+      <div class="dot green"></div>
+      <span class="terminal-label">bash — mitt-projekt/</span>
+    </div>
+    <div class="terminal-body">
+      <div><span class="prompt">$</span> <span class="cmd">claude</span></div>
+      <div class="output">✓ Claude Code redo. Skriv din fråga eller uppgift.</div>
+      <br>
+      <div><span class="prompt">&gt;</span> <span class="cmd">Det finns ett fel i login.py — användare loggas ut direkt. Kan du fixa det?</span></div>
+      <br>
+      <div class="output">Läser login.py…</div>
+      <div class="highlight">Hittade problemet: sessionen sparas inte efter redirect.</div>
+      <div class="output">Redigerar login.py — linje 47…</div>
+      <div class="highlight">✓ Klart. Sessionsnyckel sätts nu korrekt innan redirect.</div>
+      <br>
+      <div><span class="prompt">&gt;</span> <span class="cmd">Skriv ett test för det här fallet</span></div>
+      <br>
+      <div class="output">Skapar test_login.py…</div>
+      <div class="highlight">✓ 3 tester skapade. Kör med: pytest test_login.py</div>
+    </div>
+  </div>
+
+  <!-- KOM IGÅNG -->
+  <div class="section-label">Kom igång på 3 minuter</div>
+
+  <ol class="steps">
+    <li>
+      <div>
+        <h3>Installera Claude Code</h3>
+        <p>Du behöver Node.js installerat. Kör sedan: <code>npm install -g @anthropic-ai/claude-code</code></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Gå till ditt projekt</h3>
+        <p>Navigera till mappen du vill jobba med: <code>cd mitt-projekt</code></p>
+      </div>
+    </li>
+    <li>
+      <div>
+        <h3>Starta Claude</h3>
+        <p>Kör <code>claude</code> i terminalen. En interaktiv session öppnas och Claude ser din kod direkt.</p>
+      </div>
+    </li>
+  </ol>
+
+  <!-- CITAT -->
+  <div class="quote-block">
+    "Claude Code känns som att ha en senior kollega alltid tillgänglig —
+    en som faktiskt har läst all din kod och aldrig blir trött på frågor."
+  </div>
+
+  <!-- VARFÖR? -->
+  <div class="section-label">Varför Claude Code?</div>
+
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <h3>Stannar i flödet</h3>
+      <p>Inget kopierade och klistrade mellan webbläsaren och editorn. Allt händer i terminalen du redan har öppen.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🧠</div>
+      <h3>Förstår hela projektet</h3>
+      <p>Till skillnad från fristående chattar kan Claude Code läsa flera filer och förstå hur de hänger ihop.</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🔒</div>
+      <h3>Du bestämmer</h3>
+      <p>Claude föreslår ändringar och ber om godkännande innan det skriver till disk eller kör kommandon.</p>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <p>Byggt med Claude · <a href="https://claude.ai/code" target="_blank" rel="noopener">claude.ai/code</a></p>
+</footer>
+
+</body>
+</html>
